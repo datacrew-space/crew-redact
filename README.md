@@ -52,7 +52,7 @@ Hide by shape:
 ```python
 from crew_redact import find_spans, redact_text
 
-find_spans(text)  # [Span(start, end, kind), ...], offsets only
+find_spans(text)  # [Span(start, end, kind, detector), ...], offsets only
 redact_text(text)  # "[REDACTED]" for every span
 redact_text(text, lambda span: f"<{span.kind}>")  # or any text you choose
 ```
@@ -63,6 +63,9 @@ Random-text check, off unless you ask for it:
 redact_text(text, entropy=True)
 find_spans(text, entropy=True)
 ```
+
+Do not run `redact_text` over its own output: with the default replacement, `Authorization: Bearer <token>`
+becomes `Authorization: [REDACTED]`, and a second pass drops the label. Redact once.
 
 Named patterns always win over the random-text check, and a random-text hit never overlaps a
 named one.

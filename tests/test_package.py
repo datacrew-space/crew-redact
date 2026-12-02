@@ -1,4 +1,5 @@
 import re
+from importlib import metadata
 from pathlib import Path
 
 import crew_redact
@@ -20,3 +21,7 @@ def test_py_typed_marker_exists():
 def test_all_names_resolve():
     for name in crew_redact.__all__:
         assert hasattr(crew_redact, name)
+
+
+def test_version_matches_installed_metadata():
+    assert crew_redact.__version__ == metadata.version("crew-redact")

@@ -20,6 +20,8 @@ crew-redact is a small, dependency-free Python library that hides secrets in tex
 - `ruff-base.toml` is a verbatim copy of the shared ci-workflows file. Do not edit it; the lint job
   checks for drift. Repo rules go in `ruff.toml`.
 - Raise specific exceptions. No function-local imports. The library does not log.
+- The version lives in `pyproject.toml` and `src/crew_redact/__init__.py` (a literal, so a source copy
+  works without install metadata). Change both together; `tests/test_package.py` fails if they differ.
 - There is no publish or release workflow. Do not add one without asking.
 
 ## Checks

@@ -13,10 +13,11 @@ Standard library only.
 from __future__ import annotations
 
 import re
-from bisect import bisect_left, bisect_right
+from bisect import bisect_right
 from dataclasses import dataclass
 from typing import Callable
 
+from crew_redact._intervals import Cover as _Cover
 from crew_redact.entropy import (
     ENTROPY_KIND,
     ENTROPY_TOKEN_RE,
@@ -129,25 +130,6 @@ class _Runs:
         return end
 
 
-class _Cover:
-    """The union of some ``(start, end, ...)`` intervals, answering "does this
-    range touch any of them" by bisection (a scan per query is quadratic)."""
-
-    def __init__(self, intervals: list[tuple[int, int, str]]) -> None:
-        self._starts: list[int] = []
-        self._ends: list[int] = []
-        for start, end, _ in sorted(intervals):
-            if self._ends and start < self._ends[-1]:
-                self._ends[-1] = max(self._ends[-1], end)
-            else:
-                self._starts.append(start)
-                self._ends.append(end)
-
-    def touches(self, start: int, end: int) -> bool:
-        i = bisect_left(self._starts, end) - 1
-        return i >= 0 and self._ends[i] > start
-
-
 @dataclass(frozen=True)
 class Span:
     """One detected secret span in the scanned text. Holds offsets, never the value."""
@@ -192,13 +174,13 @@ def find_spans(text: str, *, entropy: bool = False) -> list[Span]:
         for m, is_secret in judged:
             if is_secret and "/" not in m.group(0) and "-" not in m.group(0):
                 fallback.append((m.start(), runs.extend(m.end()), ENTROPY_KIND))
-        found_before = named + fallback
+        found_cover = _Cover(named + fallback)
         for m, is_secret in judged:
             token = m.group(0)
             if (
                 is_secret
                 and ("/" in token or "-" in token)
-                and not any(c[0] < m.end() and c[1] > m.start() for c in found_before)
+                and not found_cover.touches(m.start(), m.end())
             ):
                 fallback.append((m.start(), runs.extend(m.end()), ENTROPY_KIND))
         candidates.extend(fallback)

@@ -16,6 +16,8 @@ import math
 import re
 from collections import Counter
 
+from crew_redact._intervals import Cover, FirstOverlap
+
 # --- High-entropy fallback --------------------------------------------------
 
 #: A long run of token-shaped characters. 32 is the shortest run that keeps the
@@ -280,17 +282,18 @@ def _dotted_candidates(
     span as it was (callers may key stored data by the span's text), so only the part
     in front of it is added, as its own span."""
     found: list[tuple[int, int, str]] = []
+    named_cover = Cover(named)
+    fallback_overlap = FirstOverlap(fallback)
     for m in DOTTED_TOKEN_RE.finditer(text):
         if not _is_dotted_secret(m.group(0)):
             continue
         start, end = m.start(), m.end()
-        if any(c[0] < end and c[1] > start for c in named):
+        if named_cover.touches(start, end):
             continue
-        overlapping = [c for c in fallback if c[0] < end and c[1] > start]
-        if not overlapping:
+        first = fallback_overlap.first_start(start, end)
+        if first is None:
             found.append((start, end, ENTROPY_KIND))
             continue
-        first = min(c[0] for c in overlapping)
         if first > start:
             found.append((start, first, ENTROPY_KIND))
     return found

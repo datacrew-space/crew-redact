@@ -210,6 +210,9 @@ def matches_default_names(name: Any) -> bool:
 
 _URL_START = re.compile(r"^\s*[A-Za-z][A-Za-z0-9+.\-]*://")
 _FORM_BODY = re.compile(r"^[^\s=&]+=[^\s&]*(&[^\s=&]+=[^\s&]*)*$")
+# The part of a JSON string that `_JSON_PAIR` reads for a key: up to the closing quote, or to
+# where the string stops being readable (the end of the text, or a backslash before a newline).
+_JSON_STRING_BODY = re.compile(r'"(?:[^"\\]|\\.)*')
 _JSON_PAIR = re.compile(r'("(?:[^"\\]|\\.)*")(\s*:\s*)("(?:[^"\\]|\\.)*"?|[^,}\]\s]+)')
 
 
@@ -385,15 +388,38 @@ class Redactor:
         return json.dumps(redacted, ensure_ascii=False, default=str)
 
     def _json_like(self, text: str, extra: FrozenSet[str]) -> str:
-        """Text that starts like JSON but does not parse (for example, cut short)."""
+        """Text that starts like JSON but does not parse (for example, cut short).
 
-        def swap(match: "re.Match[str]") -> str:
+        Finds each ``"name": value`` pair left to right, like ``_JSON_PAIR.sub``, but never retries
+        a start that must fail. When the string that opens at one quote cannot be read to a closing
+        quote (or has no ``:`` value after it), every later quote inside that same string reads to
+        the same end and fails the same way, so they are skipped. A plain ``sub`` rescans the rest
+        of the text from each of them, which is quadratic.
+        """
+        out: List[str] = []
+        copied = 0  # text before this offset is already in ``out``
+        scan = 0  # next offset to look for an opening quote
+        while True:
+            start = text.find('"', scan)
+            if start < 0:
+                break
+            body_end = _JSON_STRING_BODY.match(text, start).end()  # type: ignore[union-attr]
+            closed = body_end < len(text) and text[body_end] == '"'
+            match = _JSON_PAIR.match(text, start) if closed else None
+            if match is None:
+                # Quotes inside this string fail alike. A closing quote at ``body_end`` may
+                # still open the next string.
+                scan = max(body_end, start + 1)
+                continue
             name = match.group(1)[1:-1]
-            if not self.is_sensitive_name(name, extra):
-                return match.group(0)
-            return f'{match.group(1)}{match.group(2)}"{self.replacement}"'
-
-        return _JSON_PAIR.sub(swap, text)
+            out.append(text[copied:start])
+            if self.is_sensitive_name(name, extra):
+                out.append(f'{match.group(1)}{match.group(2)}"{self.replacement}"')
+            else:
+                out.append(match.group(0))
+            copied = scan = match.end()
+        out.append(text[copied:])
+        return "".join(out)
 
     def _bytes(self, raw: bytes, extra: FrozenSet[str]) -> Any:
         try:

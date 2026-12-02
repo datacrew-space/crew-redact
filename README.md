@@ -11,7 +11,7 @@ It finds secrets three ways, each in its own module:
 - `crew_redact.entropy` is the random-text check. It is **off by default**.
 
 You choose the replacement text every time. The library has no dependencies, stores nothing and does
-no logging of its own. It supports Python 3.8.1 and newer.
+no logging of its own. It needs Python 3.13 or newer.
 
 It does not scan a repository's history and it does not manage secrets. It hides what it recognises;
 see [Limits](#limits) for what it misses.

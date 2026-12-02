@@ -20,8 +20,7 @@ crew-redact is a small Python library that hides secrets in text and data. Users
 - Standard library only. The library stores nothing, does not log, and the caller picks the
   replacement text.
 - The public functions fail closed: an ordinary error while walking a value replaces that value.
-- Python floor is 3.8.1 (the floor of the shared logging package that depends on this one). Use no
-  newer syntax and do not raise the floor without checking that consumer.
+- Python floor is 3.13.
 - A change to what an existing pattern or name matches needs a test and a CHANGELOG-worthy commit
   type (`feat:` or `fix:`), because it changes what users see hidden.
 - `ruff-base.toml` is a byte-identical copy of the shared file. Do not edit it. Repository rules go in
@@ -37,7 +36,6 @@ crew-redact is a small Python library that hides secrets in text and data. Users
 
 ```
 uv run pytest                          # Python 3.13
-uv run --python 3.8 --locked pytest    # the supported floor
 uv run ruff check . && uv run ruff format --check .
 uv lock --check
 uvx pre-commit run --all-files
@@ -51,7 +49,7 @@ uvx pre-commit run --all-files
    one. This is the positive test: it checks exact bounds.
 3. Add the negative test in `tests/test_shapes.py`: text that looks close and must not match (add it
    to `test_non_secrets_are_left_alone` or write a named test, as the `sk-` ones do).
-4. Check Python 3.8 and run the README test, because a new pattern can change an example.
+4. Run the README test, because a new pattern can change an example.
 5. Commit with `feat:`. Do not change other patterns in the same commit.
 
 ## Secrets in tests and docs

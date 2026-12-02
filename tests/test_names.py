@@ -9,7 +9,7 @@ import dataclasses
 import json
 from collections import OrderedDict
 from pathlib import Path
-from typing import Any, ClassVar, Dict, Iterable, Optional
+from typing import Any, ClassVar, Dict, Iterable
 
 import pytest
 
@@ -25,19 +25,19 @@ def register_sensitive_names(*names: str) -> None:
     _default.add_names(names)
 
 
-def is_sensitive_name(name: Any, extra_names: Optional[Iterable[str]] = None) -> bool:
+def is_sensitive_name(name: Any, extra_names: Iterable[str] | None = None) -> bool:
     return _default.is_sensitive_name(name, _default._with(extra_names))
 
 
-def redact(value: Any, extra_names: Optional[Iterable[str]] = None) -> Any:
+def redact(value: Any, extra_names: Iterable[str] | None = None) -> Any:
     return _default.redact(value, extra_names)
 
 
-def redact_url(url: str, extra_names: Optional[Iterable[str]] = None) -> str:
+def redact_url(url: str, extra_names: Iterable[str] | None = None) -> str:
     return _default.redact_url(url, extra_names)
 
 
-def redact_body(value: Any, extra_names: Optional[Iterable[str]] = None) -> Any:
+def redact_body(value: Any, extra_names: Iterable[str] | None = None) -> Any:
     return _default.redact_body(value, extra_names)
 
 

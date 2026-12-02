@@ -5,16 +5,8 @@ pull requests are easiest to review.
 
 ## Set up
 
-You need [uv](https://docs.astral.sh/uv/). The code supports Python 3.8.1 and newer.
-
-```bash
-uv sync
-uv run pytest
-uv run ruff check .
-uv run ruff format --check .
-```
-
-Install the git hooks once per clone: `uvx pre-commit install --hook-type pre-commit --hook-type commit-msg`.
+See Development in [README.md](README.md). The code supports Python 3.8.1 and newer, so run the tests on
+the floor too: `uv run --python 3.8 --locked pytest`.
 
 ## Rules
 

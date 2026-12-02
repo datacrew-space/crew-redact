@@ -207,3 +207,14 @@ def test_redact_text_is_not_idempotent_with_the_default_replacement() -> None:
     once = redact_text("Authorization: Bearer a1B2c3D4e5")
     assert once == "Authorization: [REDACTED]"
     assert redact_text(once) == "[REDACTED]"
+
+
+def test_a_match_ending_where_a_token_run_starts_takes_the_whole_run() -> None:
+    # The span ends at the `=`, and the run after it starts right there: the random-text span
+    # that grows out of it reaches the end of that run (same as the original detector).
+    token = HITS["github_token"]
+    for tail in ("=abc", "=abc.def"):
+        text = token + tail
+        assert [(s.start, s.end) for s in find_spans(text, entropy=True)] == [
+            (0, len(text))
+        ]

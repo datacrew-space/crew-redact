@@ -1,0 +1,19 @@
+# Repository ruff rules. Ruff discovers this file; it extends the shared base copy.
+# Never write `select =` here: it would replace the base rule set. Add rules with `extend-select`.
+extend = "ruff-base.toml"
+
+# This package supports Python 3.8.1 and newer (the same floor as crew-logger), so the base's py313
+# target is overridden here, and the 120-column width is narrowed to 88 to match crew-logger. The
+# target stops ruff from suggesting syntax that breaks 3.8. Lift when: the supported Python floor is
+# raised.
+target-version = "py38"
+line-length = 88
+
+[format]
+exclude = ["*.md"]
+
+[lint]
+extend-select = ["B", "SIM", "RET", "C4", "PIE", "RUF"]
+# UP006/UP035: `typing.Dict` and friends are kept in names.py, which has no `from __future__ import
+# annotations` and must run on 3.8. E501 is left to the formatter.
+ignore = ["UP006", "UP035", "E501"]

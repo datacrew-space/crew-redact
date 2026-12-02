@@ -8,13 +8,15 @@
 name: CI
 
 on:
+  # No `branches` filter on pull_request: a stacked PR (whose base is another PR branch) must also get
+  # `ci-ok`, or a required check that never reports blocks it.
   pull_request:
   push:
     branches: [main]
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -32,27 +34,22 @@ jobs:
       # does not have.
       skip-hooks: commit-identity
 
-  # The single required status check. `if: always()` so it runs even when a needed job did not, and
-  # only `success` passes: failure, cancelled and skipped all fail it.
+  # The single required status check. It lives in the caller, so the check name stays `ci-ok`.
+  # `if: always()` runs it even when a needed job failed, where a skipped gate would count as a pass
+  # for branch protection. `failure` and `cancelled` fail it; a job skipped on purpose does not. There
+  # is no hand-kept list: it reads every job in `needs`.
   ci-ok:
     name: ci-ok
-    needs: [python]
+    needs:
+      - python
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Fail unless every needed job succeeded
+      - name: Fail if any needed job failed or was cancelled
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
         env:
-          RESULTS: |
-            python=${{ needs.python.result }}
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          failed=""
-          while IFS='=' read -r job result; do
-            [ -n "$job" ] || continue
-            case "$result" in success) ;; *) failed="$failed $job($result)" ;; esac
-          done <<<"$RESULTS"
-          if [ -n "$failed" ]; then
-            echo "::error::Not green:${failed}"
-            exit 1
-          fi
-          echo "All needed jobs passed."
+          echo "::error::A needed job did not pass. Results: $NEEDS"
+          exit 1

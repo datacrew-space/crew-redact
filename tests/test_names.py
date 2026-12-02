@@ -555,3 +555,12 @@ def test_deque_and_dict_items_are_walked() -> None:
 def test_form_text_with_surrounding_space_is_parsed() -> None:
     assert redact("api_key=" + CANARY + " ") == "api_key=" + REDACTED + " "
     assert redact(" a=1&password=" + CANARY) == " a=1&password=" + REDACTED
+
+
+def test_redact_body_redacts_a_pair_that_starts_at_a_failed_keys_closing_quote() -> (
+    None
+):
+    # `"a"` is not followed by `:`, so it is not a pair; its closing quote opens `"password"`.
+    out = redact_body('{"a"password": "' + CANARY + '"}')
+    assert CANARY not in out
+    assert REDACTED in out

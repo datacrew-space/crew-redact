@@ -2,11 +2,7 @@
 # Never write `select =` here: it would replace the base rule set. Add rules with `extend-select`.
 extend = "ruff-base.toml"
 
-# This package supports Python 3.8.1 and newer (the same floor as crew-logger), so the base's py313
-# target is overridden here, and the 120-column width is narrowed to 88 to match crew-logger. The
-# target stops ruff from suggesting syntax that breaks 3.8. Lift when: the supported Python floor is
-# raised.
-target-version = "py38"
+# The base line length of 120 is narrowed to 88 to match the formatter default used so far.
 line-length = 88
 
 [format]
@@ -14,6 +10,11 @@ exclude = ["*.md"]
 
 [lint]
 extend-select = ["B", "SIM", "RET", "C4", "PIE", "RUF"]
-# UP006/UP035: `typing.Dict` and friends are kept in names.py, which has no `from __future__ import
-# annotations` and must run on 3.8. E501 is left to the formatter.
+# UP006/UP035: `typing.Dict` and friends are kept in names.py. E501 is left to the formatter.
 ignore = ["UP006", "UP035", "E501"]
+
+# Grandfathered in src/crew_redact/names.py, written for the old 3.8 floor and left alone while the
+# source is under review in another pull request. This table may only shrink: lift when names.py is
+# modernised.
+[lint.extend-per-file-ignores]
+"src/crew_redact/names.py" = ["UP045", "B905", "RUF007"]

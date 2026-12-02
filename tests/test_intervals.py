@@ -1,7 +1,7 @@
 """The interval helpers, against the plain scans they replace."""
 
 import random
-from typing import List, Optional, Tuple
+from typing import List, Tuple
 
 from crew_redact._intervals import Cover, FirstOverlap
 
@@ -10,9 +10,7 @@ def _scan_touches(items: List[Tuple[int, int, str]], start: int, end: int) -> bo
     return any(c[0] < end and c[1] > start for c in items)
 
 
-def _scan_first(
-    items: List[Tuple[int, int, str]], start: int, end: int
-) -> Optional[int]:
+def _scan_first(items: List[Tuple[int, int, str]], start: int, end: int) -> int | None:
     hits = [c[0] for c in items if c[0] < end and c[1] > start]
     return min(hits) if hits else None
 

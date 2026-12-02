@@ -9,7 +9,7 @@ import dataclasses
 import json
 from collections import OrderedDict
 from pathlib import Path
-from typing import Any, ClassVar, Dict, Iterable, Optional
+from typing import Any, ClassVar, Dict, Iterable
 
 import pytest
 
@@ -25,19 +25,19 @@ def register_sensitive_names(*names: str) -> None:
     _default.add_names(names)
 
 
-def is_sensitive_name(name: Any, extra_names: Optional[Iterable[str]] = None) -> bool:
+def is_sensitive_name(name: Any, extra_names: Iterable[str] | None = None) -> bool:
     return _default.is_sensitive_name(name, _default._with(extra_names))
 
 
-def redact(value: Any, extra_names: Optional[Iterable[str]] = None) -> Any:
+def redact(value: Any, extra_names: Iterable[str] | None = None) -> Any:
     return _default.redact(value, extra_names)
 
 
-def redact_url(url: str, extra_names: Optional[Iterable[str]] = None) -> str:
+def redact_url(url: str, extra_names: Iterable[str] | None = None) -> str:
     return _default.redact_url(url, extra_names)
 
 
-def redact_body(value: Any, extra_names: Optional[Iterable[str]] = None) -> Any:
+def redact_body(value: Any, extra_names: Iterable[str] | None = None) -> Any:
     return _default.redact_body(value, extra_names)
 
 
@@ -555,3 +555,12 @@ def test_deque_and_dict_items_are_walked() -> None:
 def test_form_text_with_surrounding_space_is_parsed() -> None:
     assert redact("api_key=" + CANARY + " ") == "api_key=" + REDACTED + " "
     assert redact(" a=1&password=" + CANARY) == " a=1&password=" + REDACTED
+
+
+def test_redact_body_redacts_a_pair_that_starts_at_a_failed_keys_closing_quote() -> (
+    None
+):
+    # `"a"` is not followed by `:`, so it is not a pair; its closing quote opens `"password"`.
+    out = redact_body('{"a"password": "' + CANARY + '"}')
+    assert CANARY not in out
+    assert REDACTED in out

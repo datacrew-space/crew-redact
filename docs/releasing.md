@@ -24,7 +24,7 @@ The release PR changes these together, and `tests/test_release_config.py` fails 
 | `.release-please-manifest.json` | the last released version |
 | `pyproject.toml` | the package version |
 | `uv.lock` | the package's own entry, so `uv lock --check` still passes on the release PR |
-| `src/crew_redact/__init__.py` | `__version__`, found by its `x-release-please-version` comment |
+| `src/crew_redact/__init__.py` | `__version__`, a literal that release-please's python type rewrites itself (checked in release-please 17.11.2's source: it updates `src/<package>/__init__.py`) |
 
 ## The first release, 0.1.0
 

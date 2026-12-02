@@ -9,7 +9,6 @@
       "package-name": "crew-redact",
       "changelog-path": "CHANGELOG.md",
       "extra-files": [
-        "src/crew_redact/__init__.py",
         {
           "type": "toml",
           "path": "uv.lock",

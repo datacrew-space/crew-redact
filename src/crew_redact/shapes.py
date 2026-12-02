@@ -13,7 +13,7 @@ Standard library only.
 from __future__ import annotations
 
 import re
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
 from typing import Callable
 
@@ -107,9 +107,26 @@ NAMED_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 _CONTINUATION_RE = re.compile(r"(?:[A-Za-z0-9_-]|\.(?=[A-Za-z0-9_-]))+")
 
 
-def _extend_end(text: str, end: int) -> int:
-    m = _CONTINUATION_RE.match(text, end)
-    return m.end() if m else end
+class _Runs:
+    """Where each run of token characters and dots ends, found in one pass.
+
+    A match is extended through the rest of its run. Scanning on from every match
+    is quadratic when many matches sit in one long run, so the runs are found once
+    and each query is a bisection.
+    """
+
+    def __init__(self, text: str) -> None:
+        self._starts: list[int] = []
+        self._ends: list[int] = []
+        for m in _CONTINUATION_RE.finditer(text):
+            self._starts.append(m.start())
+            self._ends.append(m.end())
+
+    def extend(self, end: int) -> int:
+        i = bisect_right(self._starts, end) - 1
+        if i >= 0 and end < self._ends[i]:
+            return self._ends[i]
+        return end
 
 
 class _Cover:
@@ -152,14 +169,15 @@ def find_spans(text: str, *, entropy: bool = False) -> list[Span]:
     ``entropy`` adds the random-text check (:mod:`crew_redact.entropy`). It is off by default.
     """
     order = {kind: i for i, (kind, _) in enumerate(NAMED_PATTERNS)}
+    runs = _Runs(text)
     candidates: list[tuple[int, int, str]] = []
     for kind, pattern in NAMED_PATTERNS:
         for m in pattern.finditer(text):
-            candidates.append((m.start(), _extend_end(text, m.end()), kind))
+            candidates.append((m.start(), runs.extend(m.end()), kind))
     strict_cover = _Cover(candidates)
     for m in BEARER_LOOSE_RE.finditer(text):
         if not strict_cover.touches(m.start(), m.end()):
-            candidates.append((m.start(), _extend_end(text, m.end()), "bearer_token"))
+            candidates.append((m.start(), runs.extend(m.end()), "bearer_token"))
     named = list(candidates)
     if entropy:
         named_cover = _Cover(named)
@@ -173,7 +191,7 @@ def find_spans(text: str, *, entropy: bool = False) -> list[Span]:
         ]
         for m, is_secret in judged:
             if is_secret and "/" not in m.group(0) and "-" not in m.group(0):
-                fallback.append((m.start(), _extend_end(text, m.end()), ENTROPY_KIND))
+                fallback.append((m.start(), runs.extend(m.end()), ENTROPY_KIND))
         found_before = named + fallback
         for m, is_secret in judged:
             token = m.group(0)
@@ -182,11 +200,11 @@ def find_spans(text: str, *, entropy: bool = False) -> list[Span]:
                 and ("/" in token or "-" in token)
                 and not any(c[0] < m.end() and c[1] > m.start() for c in found_before)
             ):
-                fallback.append((m.start(), _extend_end(text, m.end()), ENTROPY_KIND))
+                fallback.append((m.start(), runs.extend(m.end()), ENTROPY_KIND))
         candidates.extend(fallback)
         for start, end in _labelled_hex_spans(text):
             if not named_cover.touches(start, end):
-                candidates.append((start, _extend_end(text, end), ENTROPY_KIND))
+                candidates.append((start, runs.extend(end), ENTROPY_KIND))
         candidates.extend(_dotted_candidates(text, named, fallback))
     if not candidates:
         return []
@@ -227,7 +245,18 @@ def redact_text(
     ``replacement`` is the text that stands in for a hidden value, or a function that takes the
     :class:`Span` and returns it (for example to name the ``kind``). The caller chooses; nothing
     is stored.
+
+    Raises :class:`TypeError` if ``replacement`` is neither a string nor callable, or if the
+    callable returns something other than a string.
+
+    Running it again on its own output is not guaranteed to leave the text alone: with the default
+    replacement, ``Authorization: Bearer <token>`` becomes ``Authorization: [REDACTED]``, and a
+    second pass reads ``[REDACTED]`` as the token and drops the label. Redact once.
     """
+    if not isinstance(replacement, str) and not callable(replacement):
+        raise TypeError(
+            f"replacement must be a str or a callable, not {type(replacement).__name__}"
+        )
     spans = find_spans(text, entropy=entropy)
     if not spans:
         return text
@@ -235,7 +264,12 @@ def redact_text(
     pos = 0
     for span in spans:
         parts.append(text[pos : span.start])
-        parts.append(replacement if isinstance(replacement, str) else replacement(span))
+        value = replacement if isinstance(replacement, str) else replacement(span)
+        if not isinstance(value, str):
+            raise TypeError(
+                f"replacement callable must return a str, not {type(value).__name__}"
+            )
+        parts.append(value)
         pos = span.end
     parts.append(text[pos:])
     return "".join(parts)

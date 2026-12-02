@@ -8,7 +8,8 @@ crew-redact is a small Python library that hides secrets in text and data. Users
 - `src/crew_redact/names.py`: hide by name (`Redactor`, `matches_default_names`).
 - `src/crew_redact/shapes.py`: hide by shape (`NAMED_PATTERNS`, `find_spans`, `redact_text`).
 - `src/crew_redact/entropy.py`: the random-text check, off unless `entropy=True`.
-- `src/crew_redact/__init__.py`: the public names and `__version__`.
+- `src/crew_redact/__init__.py`: the public names and `__version__` (a literal, so a source copy works
+  without install metadata).
 - `tests/`: one test file per module, plus `test_readme.py` (runs the README's Python blocks) and
   `test_release_config.py` (the four version files agree).
 - `tests/_fakes.py`: fake credentials built at runtime.
@@ -25,6 +26,9 @@ crew-redact is a small Python library that hides secrets in text and data. Users
   type (`feat:` or `fix:`), because it changes what users see hidden.
 - `ruff-base.toml` is a byte-identical copy of the shared file. Do not edit it. Repository rules go in
   `ruff.toml`. The base bans `logging`, `print` and bare or blind `except`.
+- Do not edit the version by hand. release-please bumps `pyproject.toml`, `uv.lock` and the literal
+  `__version__` together (its python type finds `src/crew_redact/__init__.py` itself), and
+  `tests/test_package.py` and `tests/test_release_config.py` fail if they differ.
 - Raise specific exceptions. No function-local imports.
 - Pin every `uses:` and `tooling-ref` of `ci-workflows` to one commit, and bump them together
   (`scripts/ci_conformance.py` in app-baseline checks this).

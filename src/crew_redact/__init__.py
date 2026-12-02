@@ -25,7 +25,7 @@ from crew_redact.shapes import (
     redact_text,
 )
 
-__version__ = "0.1.0"  # x-release-please-version
+__version__ = "0.1.0"
 
 __all__ = [
     "CIRCULAR",

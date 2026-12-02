@@ -1,5 +1,7 @@
 """Shape-based redaction: known key formats found in free text."""
 
+import time
+
 import pytest
 from _fakes import HITS, alnum_run, join, rng
 
@@ -147,3 +149,61 @@ def test_random_text_is_not_checked_unless_asked() -> None:
     assert redact_text(text) == text
     assert find_spans(text, entropy=True)
     assert value not in redact_text(text, entropy=True)
+
+
+# --- Time bounds: many short matches in one long dotted run -------------------------------------
+
+
+def _best_time(text: str, entropy: bool) -> float:
+    best = float("inf")
+    for _ in range(3):
+        start = time.perf_counter()
+        find_spans(text, entropy=entropy)
+        best = min(best, time.perf_counter() - start)
+    return best
+
+
+_DOTTED_RUNS = {
+    "jwt_prefix": "eyJa.b.",
+    "aws_key": "AKIA" + "ABCDEFGHIJKLMNOP" + ".",
+}
+
+
+@pytest.mark.parametrize("entropy", [False, True])
+@pytest.mark.parametrize("name", sorted(_DOTTED_RUNS))
+def test_many_matches_in_one_dotted_run_scale_linearly(
+    name: str, entropy: bool
+) -> None:
+    unit = _DOTTED_RUNS[name]
+    small = unit * (4_000 // len(unit))
+    large = unit * (40_000 // len(unit))  # 10x
+    t_small = max(_best_time(small, entropy), 1e-4)
+    t_large = _best_time(large, entropy)
+    # Linear is about 10x; quadratic is about 100x. 40x leaves room for noise.
+    assert t_large < 40 * t_small, (t_small, t_large)
+    assert t_large < 5.0
+
+
+class _Item:
+    pass
+
+
+@pytest.mark.parametrize("bad", [None, 3, b"x", ["x"]])
+def test_redact_text_rejects_a_replacement_that_is_not_str_or_callable(bad) -> None:
+    with pytest.raises(TypeError, match="str or a callable"):
+        redact_text("nothing to hide here", bad)  # even when nothing matches
+
+
+def test_redact_text_rejects_a_callable_returning_a_non_str() -> None:
+    text = "key " + HITS["aws_access_key"]
+    with pytest.raises(TypeError, match="must return a str"):
+        redact_text(text, lambda span: None)  # type: ignore[arg-type,return-value]
+    with pytest.raises(TypeError, match="must return a str"):
+        redact_text(text, lambda span: 7)  # type: ignore[arg-type,return-value]
+
+
+def test_redact_text_is_not_idempotent_with_the_default_replacement() -> None:
+    # Documented: the second pass reads the replacement as the token and drops the label.
+    once = redact_text("Authorization: Bearer a1B2c3D4e5")
+    assert once == "Authorization: [REDACTED]"
+    assert redact_text(once) == "[REDACTED]"

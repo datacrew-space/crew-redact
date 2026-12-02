@@ -77,7 +77,7 @@ assert redactor.redact(row) == {"user": "ada", "email": "[REDACTED]"}
 
 ## Shape matching
 
-`find_spans` returns offsets and kinds, never the secret. `redact_text` replaces each span.
+`find_spans` returns offsets, kinds and detectors (`Span(start, end, kind, detector)`), never the secret. `redact_text` replaces each span.
 
 ```python
 from crew_redact import find_spans, redact_text
@@ -92,6 +92,9 @@ assert redact_text(text) == "key [REDACTED] then Authorization: [REDACTED]"
 ```
 
 Overlapping matches are merged into one span, so no part of a secret is left behind.
+
+Redact once. With the default replacement, `Authorization: Bearer <token>` becomes
+`Authorization: [REDACTED]`, and a second pass over that output drops the label.
 
 ## The entropy flag
 

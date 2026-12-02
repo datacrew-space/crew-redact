@@ -47,15 +47,13 @@ def test_release_config_updates_every_version_file():
     assert package["package-name"] == "crew-redact"
     assert config["bump-minor-pre-major"] is True
     extra = package["extra-files"]
-    assert "src/crew_redact/__init__.py" in extra
     assert any(isinstance(e, dict) and e["path"] == "uv.lock" for e in extra)
 
 
-def test_version_line_carries_the_release_marker():
+def test_version_line_is_one_the_python_updater_rewrites():
+    # release-please's python type rewrites this exact form in src/<package>/__init__.py.
     init = (ROOT / "src" / "crew_redact" / "__init__.py").read_text(encoding="utf8")
-    assert re.search(
-        r'^__version__ = "[^"]+"  # x-release-please-version$', init, re.MULTILINE
-    )
+    assert re.search(r'^__version__ = "[0-9]+\.[0-9]+\.[0-9]+"$', init, re.MULTILINE)
 
 
 def _release_workflow():

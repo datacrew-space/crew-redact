@@ -2,7 +2,6 @@
 
 Nothing here is a real credential. Each value is built from pieces, so no secret scanner has a
 literal to flag, and every random run comes from a seeded generator, so a failure repeats.
-Python 3.8 compatible (no ``randbytes``).
 """
 
 import base64

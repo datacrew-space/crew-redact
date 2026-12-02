@@ -3,10 +3,7 @@ name = "crew-redact"
 version = "0.1.0"
 description = "Hide secrets in text and data by name, by the shape of known key formats, and (off by default) by randomness. Standard library only; stores nothing."
 readme = "README.md"
-# Python floor: the organisation's default is 3.13, but crew-logger declares >=3.8.1 and has to be able
-# to depend on this package, so this package keeps that same floor and uses no syntax newer than
-# Python 3.8. Lift when: crew-logger raises its own floor.
-requires-python = ">=3.8.1"
+requires-python = ">=3.13"
 license = "MIT"
 license-files = ["LICENSE"]
 keywords = ["redaction", "secrets", "logging", "security"]
@@ -14,11 +11,6 @@ classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.8",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Topic :: Security",
     "Typing :: Typed",

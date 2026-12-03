@@ -154,13 +154,10 @@ def test_random_text_is_not_checked_unless_asked() -> None:
 # --- Time bounds: many short matches in one long dotted run -------------------------------------
 
 
-def _best_time(text: str, entropy: bool) -> float:
-    best = float("inf")
-    for _ in range(3):
-        start = time.perf_counter()
-        find_spans(text, entropy=entropy)
-        best = min(best, time.perf_counter() - start)
-    return best
+def _timed(text: str, entropy: bool) -> float:
+    start = time.perf_counter()
+    find_spans(text, entropy=entropy)
+    return time.perf_counter() - start
 
 
 _DOTTED_RUNS = {
@@ -177,11 +174,17 @@ def test_many_matches_in_one_dotted_run_scale_linearly(
     unit = _DOTTED_RUNS[name]
     small = unit * (4_000 // len(unit))
     large = unit * (40_000 // len(unit))  # 10x
-    t_small = max(_best_time(small, entropy), 1e-4)
-    t_large = _best_time(large, entropy)
-    # Linear is about 10x; quadratic is about 100x. 40x leaves room for noise.
-    assert t_large < 40 * t_small, (t_small, t_large)
-    assert t_large < 5.0
+    # Each round times both sizes back to back, so a busy machine slows both alike. The best
+    # round counts. Linear is about 10x; quadratic is about 100x. 40x leaves room for noise.
+    best_ratio = float("inf")
+    best_large = float("inf")
+    for _ in range(7):
+        t_small = max(_timed(small, entropy), 1e-4)
+        t_large = _timed(large, entropy)
+        best_ratio = min(best_ratio, t_large / t_small)
+        best_large = min(best_large, t_large)
+    assert best_ratio < 40, best_ratio
+    assert best_large < 5.0
 
 
 class _Item:

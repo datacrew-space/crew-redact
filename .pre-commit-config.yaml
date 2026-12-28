@@ -103,4 +103,3 @@ repos:
         entry: env files are blocked, use .env.example instead
         files: '(^|/)\.env(\.[A-Za-z0-9_-]+)?$'
         exclude: '\.(example|sample)$'
-

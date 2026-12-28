@@ -39,4 +39,3 @@ jobs:
       # Optional. A fine-grained token makes the release PR start the required checks. Unset, the
       # release PR is opened but runs no checks; see docs/releasing.md.
       token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
-

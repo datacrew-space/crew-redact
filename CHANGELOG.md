@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.0](https://github.com/datacrew-space/crew-redact/compare/v0.1.0...v0.2.0) (2026-12-29)
+
+
+### Features
+
+* initial crew-redact package ([#1](https://github.com/datacrew-space/crew-redact/issues/1)) ([53f6ae6](https://github.com/datacrew-space/crew-redact/commit/53f6ae6e9c53e136e814510877f7a0d802ea1e91))
+
+
+### Documentation
+
+* keep the internal-path pattern out of the agent prompts ([#17](https://github.com/datacrew-space/crew-redact/issues/17)) ([65807e1](https://github.com/datacrew-space/crew-redact/commit/65807e1548fa8e2d0a0ea8e5b6fcd91d8a34b199))
+* **license:** name DataCrew LLC as the copyright holder ([#12](https://github.com/datacrew-space/crew-redact/issues/12)) ([f94fc68](https://github.com/datacrew-space/crew-redact/commit/f94fc68e8502848cd0e8fab02a179512066333a5))
+* point AGENTS.md at the parent repo ([#8](https://github.com/datacrew-space/crew-redact/issues/8)) ([950d979](https://github.com/datacrew-space/crew-redact/commit/950d9798f4f841adbe420b52fe9643b873023e14))
+
 ## 0.1.0
 
 First version.

@@ -1,6 +1,6 @@
 [project]
 name = "crew-redact"
-version = "0.1.0"
+version = "0.2.0"
 description = "Hide secrets in text and data by name, by the shape of known key formats, and (off by default) by randomness. Standard library only; stores nothing."
 readme = "README.md"
 requires-python = ">=3.13"
